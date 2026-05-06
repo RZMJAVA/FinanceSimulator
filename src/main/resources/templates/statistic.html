@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Статистика</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 14px;
+            background: linear-gradient(180deg, #eef2f7, #dfe6ee);
+            overflow-y: auto;
+        }
+
+        .header {
+            height: 60px;
+            background: linear-gradient(90deg, #1b5e20, #2e7d32);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 22px;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-buttons { display: flex; gap: 10px; }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-btn:hover { background: rgba(255,255,255,0.3); }
+
+        .page {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #d0d7de;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1b5e20;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #f8faf8, #edf7ed);
+            border: 1px solid #c8e6c9;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .summary-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+        .summary-value { font-size: 22px; font-weight: bold; color: #1b5e20; }
+        .summary-sub   { font-size: 11px; color: #999; margin-top: 4px; }
+
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .chart-wrap  { position: relative; height: 220px; }
+
+        .coef-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+        .coef-card {
+            background: #f8faf8;
+            border: 1px solid #c8e6c9;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .coef-name   { font-size: 11px; color: #666; margin-bottom: 4px; }
+        .coef-value  { font-size: 22px; font-weight: bold; }
+        .coef-desc   { font-size: 11px; color: #888; margin-top: 4px; line-height: 1.4; }
+        .coef-status { font-size: 11px; font-weight: bold; margin-top: 4px; }
+
+        .green  { color: #2e7d32; }
+        .orange { color: #e65100; }
+        .red    { color: #c62828; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+        th {
+            background: #f0f7f0;
+            color: #1b5e20;
+            font-weight: bold;
+            padding: 10px 12px;
+            text-align: right;
+            border-bottom: 2px solid #c8e6c9;
+            white-space: nowrap;
+        }
+
+        th:first-child { text-align: center; }
+
+        td {
+            padding: 8px 12px;
+            text-align: right;
+            border-bottom: 1px solid #f0f0f0;
+            color: #333;
+        }
+
+        td:first-child { text-align: center; font-weight: bold; color: #1b5e20; }
+        tr:hover td { background: #f8fdf8; }
+        .td-green { color: #2e7d32; font-weight: bold; }
+        .td-red   { color: #c62828; font-weight: bold; }
+
+        .no-data { text-align: center; padding: 60px; color: #aaa; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>FinanceSimulator — Статистика</div>
+    <div class="nav-buttons">
+        <form th:action="@{/main-page}" method="get">
+            <button class="nav-btn" type="submit">Главная</button>
+        </form>
+        <form th:action="@{/fin-model}" method="get">
+            <button class="nav-btn" type="submit">Фин модель</button>
+        </form>
+    </div>
+</div>
+
+<div class="page">
+
+    <div class="no-data" th:if="${#lists.isEmpty(stats)}">
+        📊 Статистика появится после первого завершённого месяца
+    </div>
+
+    <div th:if="${!#lists.isEmpty(stats)}">
+
+        <!-- ПОСЛЕДНИЙ МЕСЯЦ -->
+        <div class="card">
+            <div class="card-title">📈 Последний месяц — <span th:text="${stats[stats.size()-1].month}"></span></div>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-label">💰 Баланс</div>
+                    <div class="summary-value" th:text="${#numbers.formatInteger(stats[stats.size()-1].balance, 0, 'COMMA')} + ' тг'"></div>
+                    <div class="summary-sub">накопленный</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">📦 Выручка</div>
+                    <div class="summary-value" th:text="${#numbers.formatInteger(stats[stats.size()-1].income, 0, 'COMMA')} + ' тг'"></div>
+                    <div class="summary-sub">за месяц</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">✅ Чистая прибыль</div>
+                    <div class="summary-value"
+                         th:classappend="${stats[stats.size()-1].clearIncome >= 0} ? 'green' : 'red'"
+                         th:text="${#numbers.formatInteger(stats[stats.size()-1].clearIncome, 0, 'COMMA')} + ' тг'"></div>
+                    <div class="summary-sub">за месяц</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">👥 Клиенты</div>
+                    <div class="summary-value" th:text="${stats[stats.size()-1].clientCurrent}"></div>
+                    <div class="summary-sub">активных</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ГРАФИКИ -->
+        <div class="charts-grid">
+            <div class="card">
+                <div class="card-title">📊 Выручка и прибыль</div>
+                <div class="chart-wrap"><canvas id="incomeChart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title">👥 Клиенты и баланс</div>
+                <div class="chart-wrap"><canvas id="clientsChart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title">💸 Структура расходов (последний месяц)</div>
+                <div class="chart-wrap"><canvas id="expenseChart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title">📉 EBITDA по месяцам</div>
+                <div class="chart-wrap"><canvas id="ebitdaChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- КОЭФФИЦИЕНТЫ -->
+        <div class="card">
+            <div class="card-title">🔢 Коэффициенты — последний месяц</div>
+            <div class="coef-grid" id="coefGrid"></div>
+        </div>
+
+        <!-- ROI -->
+        <div class="card">
+            <div class="card-title">💼 Окупаемость инвестиций</div>
+            <div class="coef-grid" id="roiGrid"></div>
+        </div>
+
+        <!-- ТАБЛИЦА -->
+        <div class="card">
+            <div class="card-title">📋 История по месяцам</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Месяц</th>
+                        <th>Клиенты</th>
+                        <th>Выручка</th>
+                        <th>Закупка</th>
+                        <th>Зарплаты</th>
+                        <th>Аренда</th>
+                        <th>Кредит</th>
+                        <th>Реклама</th>
+                        <th>Налоги</th>
+                        <th>Прибыль</th>
+                        <th>Баланс</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${stats}">
+                        <td th:text="${s.month}"></td>
+                        <td th:text="${s.clientCurrent}"></td>
+                        <td th:text="${#numbers.formatInteger(s.income, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.resources, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.salaries, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.rent, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.loan, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.moneyForAd, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.taxes, 0, 'COMMA')}"></td>
+                        <td th:classappend="${s.clearIncome >= 0} ? 'td-green' : 'td-red'"
+                            th:text="${#numbers.formatInteger(s.clearIncome, 0, 'COMMA')}"></td>
+                        <td th:text="${#numbers.formatInteger(s.balance, 0, 'COMMA')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- DATA FROM THYMELEAF -->
+<script th:inline="javascript">
+    const months       = /*[[${stats.![month]}]]*/ [];
+    const incomes      = /*[[${stats.![income]}]]*/ [];
+    const profits      = /*[[${stats.![clearIncome]}]]*/ [];
+    const clients      = /*[[${stats.![clientCurrent]}]]*/ [];
+    const balances     = /*[[${stats.![balance]}]]*/ [];
+    const salariesArr  = /*[[${stats.![salaries]}]]*/ [];
+    const resourcesArr = /*[[${stats.![resources]}]]*/ [];  // деньги на закупку
+    const rentsArr     = /*[[${stats.![rent]}]]*/ [];
+    const loansArr     = /*[[${stats.![loan]}]]*/ [];
+    const adsArr       = /*[[${stats.![moneyForAd]}]]*/ [];
+    const taxesArr     = /*[[${stats.![taxes]}]]*/ [];
+
+    // последний месяц
+    const lastIncome   = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].income : 0}]]*/ 0;
+    const lastProfit   = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].clearIncome : 0}]]*/ 0;
+    const lastSalaries = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].salaries : 0}]]*/ 0;
+    const lastResources= /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].resources : 0}]]*/ 0;
+    const lastRent     = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].rent : 0}]]*/ 0;
+    const lastLoan     = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].loan : 0}]]*/ 0;
+    const lastAd       = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].moneyForAd : 0}]]*/ 0;
+    const lastTaxes    = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].taxes : 0}]]*/ 0;
+    const lastBalance  = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].balance : 0}]]*/ 0;
+    const initialInv   = /*[[${!#lists.isEmpty(stats) ? stats[stats.size()-1].initialInvestment : 0}]]*/ 0;
+</script>
+
+<script>
+    if (months && months.length > 0) {
+
+        const labels = months.map(m => 'Мес. ' + m);
+
+        // EBITDA = валовая прибыль - зарплаты - аренда - реклама
+        // валовая прибыль = выручка - себестоимость (resources = деньги на закупку)
+        const ebitdas = incomes.map((inc, i) => {
+            const grossProfit = inc - resourcesArr[i];
+            return grossProfit - salariesArr[i] - rentsArr[i] - adsArr[i];
+        });
+
+        const chartOpts = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+            scales: {
+                x: { ticks: { font: { size: 10 } } },
+                y: { ticks: { font: { size: 10 }, callback: v => (v / 1000).toFixed(0) + 'к' } }
+            }
+        };
+
+        // График 1 — Выручка и прибыль
+        new Chart(document.getElementById('incomeChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    { label: 'Выручка', data: incomes, borderColor: '#2e7d32', backgroundColor: 'rgba(46,125,50,0.1)', fill: true, tension: 0.3, pointRadius: 4 },
+                    { label: 'Чистая прибыль', data: profits, borderColor: '#1565c0', backgroundColor: 'rgba(21,101,192,0.08)', fill: true, tension: 0.3, pointRadius: 4 }
+                ]
+            },
+            options: chartOpts
+        });
+
+        // График 2 — Клиенты и баланс (две оси)
+        new Chart(document.getElementById('clientsChart'), {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    { label: 'Клиенты', data: clients, borderColor: '#f57c00', backgroundColor: 'rgba(245,124,0,0.08)', fill: true, tension: 0.3, pointRadius: 4, yAxisID: 'y' },
+                    { label: 'Баланс',  data: balances, borderColor: '#6a1b9a', backgroundColor: 'rgba(106,27,154,0.08)', fill: true, tension: 0.3, pointRadius: 4, yAxisID: 'y1' }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+                scales: {
+                    x:  { ticks: { font: { size: 10 } } },
+                    y:  { position: 'left',  ticks: { font: { size: 10 } } },
+                    y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 10 }, callback: v => (v/1000).toFixed(0) + 'к' } }
+                }
+            }
+        });
+
+        // График 3 — Структура расходов (пончик) — последний месяц
+        new Chart(document.getElementById('expenseChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Закупка товара', 'Зарплаты', 'Аренда', 'Кредит', 'Реклама', 'Налоги'],
+                datasets: [{
+                    data: [lastResources, lastSalaries, lastRent, lastLoan, lastAd, lastTaxes],
+                    backgroundColor: ['#2e7d32','#1565c0','#f57c00','#c62828','#6a1b9a','#00838f'],
+                    borderWidth: 2, borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } }
+            }
+        });
+
+        // График 4 — EBITDA по месяцам
+        new Chart(document.getElementById('ebitdaChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'EBITDA',
+                    data: ebitdas,
+                    backgroundColor: ebitdas.map(v => v >= 0 ? 'rgba(46,125,50,0.7)' : 'rgba(198,40,40,0.7)'),
+                    borderColor:     ebitdas.map(v => v >= 0 ? '#2e7d32' : '#c62828'),
+                    borderWidth: 1, borderRadius: 4
+                }]
+            },
+            options: chartOpts
+        });
+
+        // --- РАСЧЁТ КОЭФФИЦИЕНТОВ ---
+        function pct(n) { return (n * 100).toFixed(1) + '%'; }
+        function fmt(n) { return Math.round(n).toLocaleString('ru-RU') + ' тг'; }
+
+        // Валовая прибыль = выручка - себестоимость (закупка)
+        const lastGrossProfit = lastIncome - lastResources;
+
+        // EBITDA = валовая прибыль - зарплаты - аренда - реклама
+        const ebitda = lastGrossProfit - lastSalaries - lastRent - lastAd;
+
+        // Операционные расходы (без себестоимости)
+        const lastOpCosts = lastSalaries + lastRent + lastLoan + lastAd + lastTaxes;
+
+        // Все расходы = себестоимость + операционные
+        const lastTotalCosts = lastResources + lastOpCosts;
+
+        // ROS = чистая прибыль / выручка
+        const ros = lastIncome > 0 ? lastProfit / lastIncome : 0;
+
+        // Рентабельность затрат = чистая прибыль / все расходы
+        const roc = lastTotalCosts > 0 ? lastProfit / lastTotalCosts : 0;
+
+        // EBITDA margin = EBITDA / выручка
+        const ebitdaMargin = lastIncome > 0 ? ebitda / lastIncome : 0;
+
+        // Операционный рычаг = валовая прибыль / чистая прибыль
+        const opLev = lastProfit !== 0 ? lastGrossProfit / lastProfit : Infinity;
+        const opLevAbs = Math.abs(opLev);
+
+        // Доля зарплат в операционных расходах
+        const salaryShare = lastOpCosts > 0 ? lastSalaries / lastOpCosts : 0;
+
+        // Доля рекламы в выручке
+        const adShare = lastIncome > 0 ? lastAd / lastIncome : 0;
+
+        // Доля фиксированных в операционных
+        const fixedShare = lastOpCosts > 0 ? (lastSalaries + lastRent + lastLoan) / lastOpCosts : 0;
+
+        const coefs = [
+            {
+                name: 'Рентабельность продаж (ROS)',
+                value: pct(ros),
+                desc: 'Сколько прибыли приносит каждый тенге выручки.',
+                status: ros >= 0.2 ? ['✅ Отлично','green'] : ros >= 0.1 ? ['🟡 Норма','orange'] : ros >= 0 ? ['⚠️ Низкая','orange'] : ['❌ Убыток','red'],
+                color: ros >= 0.1 ? 'green' : ros >= 0 ? 'orange' : 'red'
+            },
+            {
+                name: 'Рентабельность затрат',
+                value: pct(roc),
+                desc: 'Сколько прибыли на каждый тенге всех расходов.',
+                status: roc >= 0.15 ? ['✅ Отлично','green'] : roc >= 0 ? ['🟡 Норма','orange'] : ['❌ Убыток','red'],
+                color: roc >= 0.15 ? 'green' : roc >= 0 ? 'orange' : 'red'
+            },
+            {
+                name: 'EBITDA margin',
+                value: pct(ebitdaMargin),
+                desc: 'Операционная эффективность без налогов и кредита.',
+                status: ebitdaMargin >= 0.2 ? ['✅ Отлично','green'] : ebitdaMargin >= 0.1 ? ['🟡 Норма','orange'] : ['❌ Низкая','red'],
+                color: ebitdaMargin >= 0.2 ? 'green' : ebitdaMargin >= 0.1 ? 'orange' : 'red'
+            },
+            {
+                name: 'Операционный рычаг',
+                value: isFinite(opLev) ? opLevAbs.toFixed(1) + 'x' : '∞',
+                desc: 'Чем выше — тем сильнее прибыль реагирует на изменение выручки.',
+                status: opLevAbs < 3 ? ['✅ Низкий риск','green'] : opLevAbs < 6 ? ['🟡 Умеренный','orange'] : ['❌ Высокий риск','red'],
+                color: opLevAbs < 3 ? 'green' : opLevAbs < 6 ? 'orange' : 'red'
+            },
+            {
+                name: 'Доля зарплат в расходах',
+                value: pct(salaryShare),
+                desc: 'Чем выше — тем больше зависимость от персонала.',
+                status: salaryShare < 0.4 ? ['✅ Норма','green'] : salaryShare < 0.6 ? ['⚠️ Высокая','orange'] : ['❌ Критично','red'],
+                color: salaryShare < 0.4 ? 'green' : salaryShare < 0.6 ? 'orange' : 'red'
+            },
+            {
+                name: 'Доля рекламы в выручке',
+                value: pct(adShare),
+                desc: 'Сколько тратится на привлечение клиентов.',
+                status: adShare < 0.1 ? ['✅ Эффективно','green'] : adShare < 0.2 ? ['🟡 Допустимо','orange'] : ['⚠️ Высокие затраты','red'],
+                color: adShare < 0.1 ? 'green' : adShare < 0.2 ? 'orange' : 'red'
+            },
+            {
+                name: 'Доля фикс. затрат',
+                value: pct(fixedShare),
+                desc: 'Аренда + кредит + зарплаты. Уязвимость при падении клиентов.',
+                status: fixedShare < 0.5 ? ['✅ Устойчиво','green'] : fixedShare < 0.7 ? ['⚠️ Умеренно','orange'] : ['❌ Высокий риск','red'],
+                color: fixedShare < 0.5 ? 'green' : fixedShare < 0.7 ? 'orange' : 'red'
+            },
+            {
+                name: 'EBITDA',
+                value: fmt(ebitda),
+                desc: 'Валовая прибыль минус зарплаты, аренда и реклама.',
+                status: ebitda >= 0 ? ['✅ Положительная','green'] : ['❌ Отрицательная','red'],
+                color: ebitda >= 0 ? 'green' : 'red'
+            }
+        ];
+
+        const coefGrid = document.getElementById('coefGrid');
+        coefs.forEach(c => {
+            coefGrid.innerHTML += `
+                <div class="coef-card">
+                    <div class="coef-name">${c.name}</div>
+                    <div class="coef-value ${c.color}">${c.value}</div>
+                    <div class="coef-desc">${c.desc}</div>
+                    <div class="coef-status ${c.status[1]}">${c.status[0]}</div>
+                </div>`;
+        });
+
+        // --- ROI ---
+        const roi       = initialInv > 0 ? (lastBalance - initialInv) / initialInv : 0;
+        const payback   = lastProfit > 0 ? (initialInv / lastProfit).toFixed(1) : '∞';
+        const recovered = initialInv > 0 ? Math.min(lastBalance / initialInv * 100, 100).toFixed(0) : 0;
+
+        const roiItems = [
+            {
+                name: 'Стартовые инвестиции',
+                value: fmt(initialInv),
+                desc: 'Сумма вложенная на старте.',
+                status: ['💼 Зафиксировано', 'green'], color: 'green'
+            },
+            {
+                name: 'ROI',
+                value: pct(roi),
+                desc: 'Возврат на инвестиции. Насколько вложения уже отбились.',
+                status: roi >= 0.5 ? ['✅ Отлично','green'] : roi >= 0 ? ['🟡 В процессе','orange'] : ['❌ Убыток','red'],
+                color: roi >= 0.5 ? 'green' : roi >= 0 ? 'orange' : 'red'
+            },
+            {
+                name: 'Срок окупаемости',
+                value: payback + ' мес.',
+                desc: 'При текущей прибыли — через сколько месяцев отобьются инвестиции.',
+                status: +payback < 12 ? ['✅ Быстро','green'] : +payback < 24 ? ['🟡 Умеренно','orange'] : ['⚠️ Долго','red'],
+                color: +payback < 12 ? 'green' : +payback < 24 ? 'orange' : 'red'
+            },
+            {
+                name: 'Возврат инвестиций',
+                value: recovered + '%',
+                desc: 'Какая часть стартовых инвестиций покрыта текущим балансом.',
+                status: +recovered >= 100 ? ['✅ Окупился','green'] : +recovered >= 50 ? ['🟡 Половина','orange'] : ['⏳ В начале пути','red'],
+                color: +recovered >= 100 ? 'green' : +recovered >= 50 ? 'orange' : 'red'
+            }
+        ];
+
+        const roiGrid = document.getElementById('roiGrid');
+        roiItems.forEach(c => {
+            roiGrid.innerHTML += `
+                <div class="coef-card">
+                    <div class="coef-name">${c.name}</div>
+                    <div class="coef-value ${c.color}">${c.value}</div>
+                    <div class="coef-desc">${c.desc}</div>
+                    <div class="coef-status ${c.status[1]}">${c.status[0]}</div>
+                </div>`;
+        });
+    }
+</script>
+
+</body>
+</html>

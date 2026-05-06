@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Fin Model</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; background: linear-gradient(180deg, #eef2f7, #dfe6ee); }
+        .header { height: 60px; background: linear-gradient(90deg, #1b5e20, #2e7d32); color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 22px; font-weight: bold; box-shadow: 0 2px 10px rgba(0,0,0,0.2); flex-shrink: 0; }
+        .nav-buttons { display: flex; gap: 10px; }
+        .nav-btn { background: rgba(255,255,255,0.15); border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .nav-btn:hover { background: rgba(255,255,255,0.3); }
+        .banner { background: linear-gradient(90deg, #e8f5e9, #f1f8e9); border-bottom: 2px solid #a5d6a7; padding: 10px 20px; font-size: 13px; color: #2e4a2e; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+        .banner-icon { font-size: 20px; flex-shrink: 0; }
+        .container { display: flex; height: calc(100% - 60px - 46px); padding: 10px; gap: 10px; box-sizing: border-box; }
+        .left { width: 38%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .right { width: 62%; height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .card { background: white; border: 1px solid #d0d7de; border-radius: 10px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card-title { font-size: 13px; font-weight: bold; color: #1b5e20; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        label { font-size: 13px; display: block; margin-top: 8px; color: #555; }
+        label span { font-weight: bold; color: #1b5e20; }
+        .sublabel { font-size: 11px; color: #aaa; margin-top: -2px; margin-bottom: 2px; }
+        input[type="range"] { width: 100%; margin: 3px 0 6px 0; accent-color: #2e7d32; }
+        input#discount { accent-color: #c62828; }
+        .discount-label span { color: #c62828 !important; }
+        .sep { border: none; border-top: 1px dashed #e0e6ed; margin: 10px 0 6px 0; }
+        .row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin: 5px 0; padding: 3px 0; }
+        .row-label { color: #555; }
+        .row-val { font-weight: bold; color: #222; }
+        .row.total { font-size: 15px; border-top: 2px solid #ddd; margin-top: 8px; padding-top: 8px; }
+        .hint { font-size: 11px; color: #999; margin-left: 4px; }
+        .green  { color: #2e7d32 !important; }
+        .red    { color: #c62828 !important; }
+        .orange { color: #e65100 !important; }
+        .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .metric-card { background: #f8faf8; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 12px; }
+        .metric-name  { font-size: 12px; color: #666; margin-bottom: 4px; }
+        .metric-value { font-size: 20px; font-weight: bold; color: #1b5e20; }
+        .metric-desc  { font-size: 11px; color: #888; margin-top: 4px; line-height: 1.4; }
+        .metric-status { font-size: 11px; font-weight: bold; margin-top: 4px; }
+        .breakeven-bar-wrap { background: #f0f0f0; border-radius: 20px; height: 14px; margin: 8px 0 4px 0; overflow: hidden; }
+        .breakeven-bar { height: 100%; border-radius: 20px; transition: width 0.3s ease, background 0.3s ease; }
+        .breakeven-labels { display: flex; justify-content: space-between; font-size: 11px; color: #888; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>FinanceSimulator</div>
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="location.href='/main-page'">Главная</button>
+        <button class="nav-btn" onclick="location.href='/statistic'">Статистика</button>
+    </div>
+</div>
+
+<div class="banner">
+    <div class="banner-icon">📊</div>
+    <div>
+        <b>Финансовая модель</b> — введите параметры своего бизнеса и получите предполагаемый результат.
+        Помогает принять решение: стоит ли менять цены, нанимать сотрудников или увеличивать рекламу.
+        Все расчёты носят прогнозный характер.
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- LEFT — ПОЛЗУНКИ -->
+    <div class="left">
+        <div class="card">
+            <div class="card-title">Параметры бизнеса</div>
+
+            <label>Клиенты: <span id="clientsVal"></span></label>
+            <input type="range" id="clients" min="0" max="10000" step="10" th:value="${business.clientCurrent}">
+
+            <label>Средний чек: <span id="checkVal"></span> тг</label>
+            <div class="sublabel">Цена продажи одной единицы покупателю</div>
+            <input type="range" id="avgCheck" min="1000" max="20000" step="500" th:value="${business.averageCheck}">
+
+            <label>Цена закупки: <span id="priceVal"></span> тг/шт</label>
+            <div class="sublabel">Сколько стоит закупить одну единицу товара</div>
+            <input type="range" id="avgPrice" min="100" max="15000" step="100" th:value="${business.avgPrice}">
+
+            <hr class="sep">
+
+            <label class="discount-label">Скидка: <span id="discountVal"></span>%
+                <span style="font-size:11px; color:#999; font-weight:normal;"> — снижает выручку</span>
+            </label>
+            <input type="range" id="discount" min="0" max="50" step="1" th:value="${business.discount}">
+
+            <hr class="sep">
+
+            <label>Работники: <span id="workersVal"></span></label>
+            <input type="range" id="workers" min="1" max="50" th:value="${business.workerCount}">
+
+            <label>ЗП на сотрудника: <span id="salaryVal"></span> тг</label>
+            <input type="range" id="salary" min="100000" max="1000000" step="10000" th:value="${business.avgSalary}">
+
+            <label>Аренда: <span id="rentVal"></span> тг</label>
+            <input type="range" id="rent" min="500000" max="1500000" step="50000" th:value="${business.rent}">
+
+            <label>Кредит (ежемес.): <span id="loanVal"></span> тг</label>
+            <input type="range" id="loan" min="0" max="1000000" step="50000" th:value="${business.loan}">
+
+            <label>Реклама: <span id="adVal"></span> тг</label>
+            <input type="range" id="ad" min="0" max="1000000" step="50000" th:value="${business.moneyForAd}">
+        </div>
+    </div>
+
+    <!-- RIGHT — РЕЗУЛЬТАТЫ -->
+    <div class="right">
+
+        <!-- ДОХОДЫ -->
+        <div class="card">
+            <div class="card-title">Доходы</div>
+            <div class="row">
+                <span class="row-label">Базовая выручка <span class="hint">(чек × клиенты)</span></span>
+                <span class="row-val" id="incomeBase"></span>
+            </div>
+            <div class="row">
+                <span class="row-label">Скидка <span class="hint" id="discountHint"></span></span>
+                <span class="row-val red" id="discountLoss"></span>
+            </div>
+            <div class="row total">
+                <span class="row-label"><b>Выручка со скидкой</b></span>
+                <span class="row-val" id="income"></span>
+            </div>
+            <div class="row">
+                <span class="row-label">Себестоимость <span class="hint">(закупка × клиенты)</span></span>
+                <span class="row-val" id="resources"></span>
+            </div>
+            <div class="row total">
+                <span class="row-label"><b>Валовая прибыль</b></span>
+                <span class="row-val" id="grossProfitOut"></span>
+            </div>
+        </div>
+
+        <!-- РАСХОДЫ -->
+        <div class="card">
+            <div class="card-title">Операционные расходы</div>
+            <div class="row"><span class="row-label">Зарплаты</span><span class="row-val" id="salaries"></span></div>
+            <div class="row"><span class="row-label">Аренда</span><span class="row-val" id="rentOut"></span></div>
+            <div class="row"><span class="row-label">Реклама</span><span class="row-val" id="adOut"></span></div>
+            <div class="row"><span class="row-label">Кредит</span><span class="row-val" id="loanOut"></span></div>
+            <div class="row">
+                <span class="row-label">Налог <span class="hint">(3% от выручки)</span></span>
+                <span class="row-val" id="taxOut"></span>
+            </div>
+            <div class="row total">
+                <span class="row-label"><b>ИТОГО операционные</b></span>
+                <span class="row-val" id="opTotal"></span>
+            </div>
+        </div>
+
+        <!-- ПРИБЫЛЬ -->
+        <div class="card">
+            <div class="card-title">Прибыль</div>
+            <div class="row">
+                <span class="row-label">
+                    EBITDA
+                    <span class="hint">(вал.приб − зарп − аренда − реклама)</span>
+                </span>
+                <span class="row-val" id="ebitdaOut"></span>
+            </div>
+            <div class="row" style="margin-top:8px; padding:0;">
+                <span class="row-label" style="font-size:15px;">Чистая прибыль</span>
+                <span style="font-size:22px; font-weight:bold;" id="profit"></span>
+            </div>
+            <div class="row" style="margin-top:6px;">
+                <span class="row-label">Прибыль с единицы товара <span class="hint">(после скидки)</span></span>
+                <span class="row-val" id="profitPerUnit"></span>
+            </div>
+        </div>
+
+        <!-- ТОЧКА БЕЗУБЫТОЧНОСТИ -->
+        <div class="card">
+            <div class="card-title">Точка безубыточности</div>
+            <div class="row"><span class="row-label">Минимум клиентов для выхода в ноль</span><span class="row-val" id="breakEvenClients"></span></div>
+            <div class="row"><span class="row-label">Текущих клиентов</span><span class="row-val" id="currentClients"></span></div>
+            <div class="row"><span class="row-label">Запас / дефицит</span><span class="row-val" id="clientsMargin"></span></div>
+            <div class="breakeven-bar-wrap">
+                <div class="breakeven-bar" id="breakEvenBar"></div>
+            </div>
+            <div class="breakeven-labels">
+                <span>0</span>
+                <span id="breakEvenBarMax"></span>
+            </div>
+        </div>
+
+        <!-- КОЭФФИЦИЕНТЫ -->
+        <div class="card">
+            <div class="card-title">Коэффициенты</div>
+            <div class="metrics-grid">
+
+                <div class="metric-card">
+                    <div class="metric-name">Рентабельность продаж (ROS)</div>
+                    <div class="metric-value" id="ros"></div>
+                    <div class="metric-desc">Сколько прибыли приносит каждый тенге выручки.</div>
+                    <div class="metric-status" id="rosStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Рентабельность затрат</div>
+                    <div class="metric-value" id="roc"></div>
+                    <div class="metric-desc">Сколько прибыли на каждый тенге всех расходов.</div>
+                    <div class="metric-status" id="rocStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Операционный рычаг</div>
+                    <div class="metric-value" id="opLeverage"></div>
+                    <div class="metric-desc">Рост клиентов на 1% даёт рост прибыли в X раз больше.</div>
+                    <div class="metric-status" id="opLeverageStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Выручка на сотрудника</div>
+                    <div class="metric-value" id="revenuePerWorker"></div>
+                    <div class="metric-desc">Эффективность команды. Помогает решить — стоит ли нанимать ещё.</div>
+                    <div class="metric-status" id="rpwStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Доля зарплат в расходах</div>
+                    <div class="metric-value" id="salaryShare"></div>
+                    <div class="metric-desc">Чем выше — тем больше зависимость от персонала.</div>
+                    <div class="metric-status" id="salaryStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Доля рекламы в выручке</div>
+                    <div class="metric-value" id="adShare"></div>
+                    <div class="metric-desc">Сколько тратится на привлечение клиентов.</div>
+                    <div class="metric-status" id="adStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Доля фикс. затрат в расходах</div>
+                    <div class="metric-value" id="fixedShare"></div>
+                    <div class="metric-desc">Аренда + кредит + зарплаты. Уязвимость при падении клиентов.</div>
+                    <div class="metric-status" id="fixedStatus"></div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-name">Потери от скидки</div>
+                    <div class="metric-value" id="discountImpact"></div>
+                    <div class="metric-desc">Сколько выручки теряется из-за скидки в месяц.</div>
+                    <div class="metric-status" id="discountStatus"></div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll("input[type=range]").forEach(i => i.addEventListener("input", calc));
+
+    function fmt(n) { return Math.round(n).toLocaleString("ru-RU") + " тг"; }
+    function pct(n) { return (n * 100).toFixed(1) + "%"; }
+
+    function setEl(id, text, cls) {
+        const el = document.getElementById(id);
+        el.innerText = text;
+        if (cls !== undefined) el.className = cls;
+    }
+
+    function calc() {
+        const c   = +document.getElementById("clients").value;
+        const chk = +document.getElementById("avgCheck").value;   // средний чек — цена продажи
+        const p   = +document.getElementById("avgPrice").value;   // цена закупки
+        const d   = +document.getElementById("discount").value / 100;
+        const w   = +document.getElementById("workers").value;
+        const s   = +document.getElementById("salary").value;
+        const r   = +document.getElementById("rent").value;
+        const l   = +document.getElementById("loan").value;
+        const a   = +document.getElementById("ad").value;
+
+        // labels
+        clientsVal.innerText  = c;
+        checkVal.innerText    = chk.toLocaleString("ru-RU");
+        priceVal.innerText    = p.toLocaleString("ru-RU");
+        discountVal.innerText = Math.round(d * 100);
+        workersVal.innerText  = w;
+        salaryVal.innerText   = s.toLocaleString("ru-RU");
+        rentVal.innerText     = r.toLocaleString("ru-RU");
+        loanVal.innerText     = l.toLocaleString("ru-RU");
+        adVal.innerText       = a.toLocaleString("ru-RU");
+
+        // === РАСЧЁТ ===
+        // Выручка
+        const incomeBase   = c * chk;
+        const discountLoss = incomeBase * d;
+        const income       = incomeBase - discountLoss;  // выручка со скидкой
+
+        // Себестоимость — не зависит от скидки (ты купил товар по p за штуку)
+        const resources = c * p;
+
+        // Валовая прибыль = выручка - себестоимость
+        const grossProfit = income - resources;
+
+        // Операционные расходы (без себестоимости)
+        const salaries = w * s;
+        const tax      = income * 0.03;
+        const opTotal  = salaries + r + l + a + tax;
+
+        // EBITDA = валовая прибыль - зарплаты - аренда - реклама
+        // (без налогов, без кредита — это финансовые расходы)
+        const ebitda = grossProfit - salaries - r - a;
+
+        // Чистая прибыль = валовая прибыль - все операционные расходы
+        const profit = grossProfit - opTotal;
+
+        // Прибыль с единицы
+        const profitPerUnit = chk * (1 - d) - p;
+
+        // Все расходы итого (для коэффициентов)
+        const totalAll = resources + opTotal;
+
+        // === ВЫВОД ===
+        setEl("incomeBase",   fmt(incomeBase));
+        setEl("discountLoss", d > 0 ? "−" + fmt(discountLoss) : "—");
+        document.getElementById("discountHint").innerText = d > 0 ? `(−${Math.round(d*100)}%)` : "";
+        setEl("income",    fmt(income));
+        setEl("resources", fmt(resources));
+
+        const gpEl = document.getElementById("grossProfitOut");
+        gpEl.innerText = fmt(grossProfit);
+        gpEl.className = "row-val " + (grossProfit >= 0 ? "green" : "red");
+
+        setEl("salaries", fmt(salaries));
+        setEl("rentOut",  fmt(r));
+        setEl("adOut",    fmt(a));
+        setEl("loanOut",  fmt(l));
+        setEl("taxOut",   fmt(tax));
+        setEl("opTotal",  fmt(opTotal));
+
+        const ebitdaEl = document.getElementById("ebitdaOut");
+        ebitdaEl.innerText = fmt(ebitda);
+        ebitdaEl.className = "row-val " + (ebitda >= 0 ? "green" : "red");
+
+        const profitEl = document.getElementById("profit");
+        profitEl.innerText = fmt(profit);
+        profitEl.className = profit >= 0 ? "green" : "red";
+
+        const ppuEl = document.getElementById("profitPerUnit");
+        ppuEl.innerText = fmt(profitPerUnit) + "/шт";
+        ppuEl.className = "row-val " + (profitPerUnit > 0 ? "green" : "red");
+
+        // === ТОЧКА БЕЗУБЫТОЧНОСТИ ===
+        // profit = 0 когда:
+        // c * (chk*(1-d) - p) = opTotal
+        // c = opTotal / (chk*(1-d) - p)
+        const netPerUnit = chk * (1 - d) - p;
+        const beClients = netPerUnit > 0 ? Math.ceil(opTotal / netPerUnit) : Infinity;
+        const diff = c - beClients;
+
+        setEl("breakEvenClients", beClients === Infinity ? "∞" : beClients.toLocaleString("ru-RU") + " кл.");
+        setEl("currentClients", c.toLocaleString("ru-RU") + " кл.");
+
+        const cmEl = document.getElementById("clientsMargin");
+        if (beClients === Infinity) {
+            cmEl.innerText = "Цена продажи ниже закупки"; cmEl.className = "row-val red";
+        } else if (diff >= 0) {
+            cmEl.innerText = "+" + diff.toLocaleString("ru-RU") + " кл. запас"; cmEl.className = "row-val green";
+        } else {
+            cmEl.innerText = diff.toLocaleString("ru-RU") + " кл. дефицит"; cmEl.className = "row-val red";
+        }
+
+        const barMax = Math.max(beClients === Infinity ? c * 2 : beClients * 1.5, c * 1.2, 100);
+        const bar = document.getElementById("breakEvenBar");
+        bar.style.width = Math.min(c / barMax * 100, 100) + "%";
+        bar.style.background = diff >= 0 ? "#4caf50" : "#ef5350";
+        document.getElementById("breakEvenBarMax").innerText = Math.round(barMax).toLocaleString("ru-RU");
+
+        // === КОЭФФИЦИЕНТЫ ===
+
+        // ROS = чистая прибыль / выручка
+        const ros = income > 0 ? profit / income : 0;
+        setEl("ros", pct(ros));
+        document.getElementById("ros").className = "metric-value " + (ros >= 0.1 ? "green" : ros >= 0 ? "orange" : "red");
+        setEl("rosStatus", ros >= 0.2 ? "✅ Отлично" : ros >= 0.1 ? "🟡 Норма" : ros >= 0 ? "⚠️ Низкая" : "❌ Убыток",
+            "metric-status " + (ros >= 0.1 ? "green" : ros >= 0 ? "orange" : "red"));
+
+        // Рентабельность затрат = прибыль / все расходы
+        const roc = totalAll > 0 ? profit / totalAll : 0;
+        setEl("roc", pct(roc));
+        document.getElementById("roc").className = "metric-value " + (roc >= 0.15 ? "green" : roc >= 0 ? "orange" : "red");
+        setEl("rocStatus", roc >= 0.15 ? "✅ Отлично" : roc >= 0 ? "🟡 Норма" : "❌ Убыток",
+            "metric-status " + (roc >= 0.15 ? "green" : roc >= 0 ? "orange" : "red"));
+
+        // Операционный рычаг = валовая прибыль / чистая прибыль
+        const opLev = profit !== 0 ? grossProfit / profit : Infinity;
+        const opLevAbs = Math.abs(opLev);
+        setEl("opLeverage", isFinite(opLev) ? opLevAbs.toFixed(1) + "x" : "∞");
+        document.getElementById("opLeverage").className = "metric-value " + (opLevAbs < 3 ? "green" : opLevAbs < 6 ? "orange" : "red");
+        setEl("opLeverageStatus",
+            !isFinite(opLev) ? "⚠️ Прибыль близка к нулю" :
+                opLevAbs < 3 ? "✅ Низкий риск" : opLevAbs < 6 ? "🟡 Умеренный риск" : "❌ Высокий риск",
+            "metric-status " + (opLevAbs < 3 ? "green" : opLevAbs < 6 ? "orange" : "red"));
+
+        // Выручка на сотрудника
+        const rpw = w > 0 ? income / w : 0;
+        setEl("revenuePerWorker", Math.round(rpw / 1000) + "к тг");
+        document.getElementById("revenuePerWorker").className = "metric-value " + (rpw >= 500000 ? "green" : rpw >= 200000 ? "orange" : "red");
+        setEl("rpwStatus", rpw >= 500000 ? "✅ Высокая" : rpw >= 200000 ? "🟡 Средняя" : "⚠️ Низкая",
+            "metric-status " + (rpw >= 500000 ? "green" : rpw >= 200000 ? "orange" : "red"));
+
+        // Доля зарплат в операционных расходах
+        const salaryShare = opTotal > 0 ? salaries / opTotal : 0;
+        setEl("salaryShare", pct(salaryShare));
+        document.getElementById("salaryShare").className = "metric-value " + (salaryShare < 0.4 ? "green" : salaryShare < 0.6 ? "orange" : "red");
+        setEl("salaryStatus", salaryShare < 0.4 ? "✅ Норма" : salaryShare < 0.6 ? "⚠️ Высокая" : "❌ Критично",
+            "metric-status " + (salaryShare < 0.4 ? "green" : salaryShare < 0.6 ? "orange" : "red"));
+
+        // Доля рекламы в выручке
+        const adShare = income > 0 ? a / income : 0;
+        setEl("adShare", pct(adShare));
+        document.getElementById("adShare").className = "metric-value " + (adShare < 0.1 ? "green" : adShare < 0.2 ? "orange" : "red");
+        setEl("adStatus", adShare < 0.1 ? "✅ Эффективно" : adShare < 0.2 ? "🟡 Допустимо" : "⚠️ Высокие затраты",
+            "metric-status " + (adShare < 0.1 ? "green" : adShare < 0.2 ? "orange" : "red"));
+
+        // Доля фиксированных затрат в операционных
+        const fixedCosts = salaries + r + l;
+        const fixedShare = opTotal > 0 ? fixedCosts / opTotal : 0;
+        setEl("fixedShare", pct(fixedShare));
+        document.getElementById("fixedShare").className = "metric-value " + (fixedShare < 0.5 ? "green" : fixedShare < 0.7 ? "orange" : "red");
+        setEl("fixedStatus", fixedShare < 0.5 ? "✅ Устойчиво" : fixedShare < 0.7 ? "⚠️ Умеренно" : "❌ Высокий риск",
+            "metric-status " + (fixedShare < 0.5 ? "green" : fixedShare < 0.7 ? "orange" : "red"));
+
+        // Потери от скидки
+        setEl("discountImpact", d > 0 ? fmt(discountLoss) : "0 тг");
+        document.getElementById("discountImpact").className = "metric-value " + (d === 0 ? "green" : d < 0.1 ? "orange" : "red");
+        setEl("discountStatus",
+            d === 0 ? "✅ Скидок нет" : d < 0.1 ? "🟡 Небольшая скидка" : d < 0.25 ? "⚠️ Ощутимые потери" : "❌ Большие потери",
+            "metric-status " + (d === 0 ? "green" : d < 0.1 ? "orange" : "red"));
+    }
+
+    calc();
+</script>
+
+</body>
+</html>

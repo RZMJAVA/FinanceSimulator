@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>InterFinance</title>
+
+    <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(180deg, #eef2f7, #dfe6ee);
+        }
+
+        .header {
+            height: 60px;
+            background: linear-gradient(90deg, #1b5e20, #2e7d32);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 22px;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            flex-shrink: 0;
+        }
+
+        .nav-buttons { display: flex; gap: 10px; }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .nav-btn:hover { background: rgba(255,255,255,0.3); }
+
+        .container {
+            display: flex;
+            height: calc(100% - 60px);
+            padding: 12px;
+            gap: 12px;
+            box-sizing: border-box;
+        }
+
+        .left {
+            width: 32%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+
+        .right {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 12px 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+            border: 1px solid #e0e6ed;
+        }
+
+        .business-card {
+            border: 2px solid #1b5e20;
+            background: linear-gradient(180deg, #ffffff, #f7fbf7);
+            flex-shrink: 0;
+        }
+
+        .business-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .biz-section-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .biz-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin: 5px 0;
+            color: #444;
+        }
+
+        .biz-row b { color: #1b5e20; font-size: 13px; }
+        .biz-name { font-size: 20px; font-weight: bold; color: #1b5e20; margin-bottom: 12px; }
+        .profit-big { font-size: 22px; font-weight: bold; }
+        .profit-pos { color: #2e7d32; }
+        .profit-neg { color: #c62828; }
+
+        .competitors-wrap { flex: 1; overflow-y: auto; }
+        .comp-title { font-size: 14px; font-weight: bold; color: #1b5e20; margin-bottom: 10px; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .competitor-card {
+            background: #f8faf8;
+            border: 1px solid #e0e6ed;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .competitor-card h3 { margin: 0 0 6px 0; font-size: 13px; color: #2e7d32; }
+
+        .comp-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin: 3px 0;
+            color: #555;
+        }
+
+        .comp-row b { color: #1b5e20; }
+
+        .goal-card {
+            background: linear-gradient(135deg, #fff8e1, #fffde7);
+            border: 2px solid #f9a825;
+            border-radius: 12px;
+            padding: 12px 14px;
+            flex-shrink: 0;
+        }
+
+        .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .goal-title { font-size: 13px; font-weight: bold; color: #e65100; }
+        .goal-amount { font-size: 12px; font-weight: bold; color: #bf360c; }
+        .goal-bar-wrap { background: #ffe0b2; border-radius: 20px; height: 16px; overflow: hidden; }
+
+        .goal-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f57c00, #ffb300);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 6px;
+            transition: width 0.5s ease;
+        }
+
+        .goal-bar-label { font-size: 10px; font-weight: bold; color: white; white-space: nowrap; }
+        .goal-sub { margin-top: 5px; font-size: 10px; color: #aaa; display: flex; justify-content: space-between; }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: bold;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 6px;
+        }
+
+        .pay-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .pay-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 6px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: 0.2s;
+            text-align: center;
+        }
+
+        .pay-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+
+        .pay-btn .amount {
+            font-size: 10px;
+            font-weight: normal;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+
+        .pay-btn.paid {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            color: #2e7d32;
+            cursor: default;
+        }
+
+        .pay-btn.paid:hover { transform: none; box-shadow: none; }
+
+        .pay-btn.unpaid {
+            background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+            border: 1px solid #ffb74d;
+            color: #e65100;
+        }
+
+        .input-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+
+        .small-input {
+            flex: 1;
+            padding: 7px 10px;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .small-input:focus { border-color: #2e7d32; }
+
+        .small-btn {
+            padding: 7px 12px;
+            background: linear-gradient(90deg, #1b5e20, #388e3c);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+
+        .small-btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        .small-btn.blue-btn { background: linear-gradient(90deg, #1565c0, #1976d2); }
+        .small-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .hint-text { font-size: 10px; color: #888; margin-top: 4px; }
+
+        input[type="range"] { width: 100%; margin-bottom: 4px; accent-color: #2e7d32; }
+        input#discountRange { accent-color: #c62828; }
+
+        .param-label { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; margin-bottom: 2px; }
+        .param-name { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.4px; }
+        .param-value { font-weight: bold; color: #1b5e20; font-size: 12px; }
+        .param-value.red { color: #c62828; }
+        .param-divider { border: none; border-top: 1px dashed #e0e6ed; margin: 8px 0 4px 0; }
+
+        .comments-block {
+            background: #fff8e1;
+            border: 1px solid #f9a825;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #e65100;
+            line-height: 1.7;
+        }
+
+        .comments-block b {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #bf360c;
+        }
+
+        .comments-ok { background: #f1f8e9; border: 1px solid #a5d6a7; color: #2e7d32; }
+
+        .error-block {
+            background: #ffebee;
+            border: 1px solid #ef9a9a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #c62828;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .submit-btn {
+            padding: 10px;
+            background: linear-gradient(90deg, #1b5e20, #388e3c);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transition: 0.2s;
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .submit-btn:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.2); transform: translateY(-1px); }
+        .submit-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        hr { border: none; border-top: 1px solid #e8edf2; margin: 8px 0; }
+
+        .month-badge {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #1b5e20;
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <div>FinanceSimulator</div>
+    <div class="nav-buttons">
+        <form th:action="@{/statistic}" method="get">
+            <button class="nav-btn" type="submit">📊 Статистика</button>
+        </form>
+        <form th:action="@{/fin-model}" method="get">
+            <button class="nav-btn" type="submit">🧮 Фин модель</button>
+        </form>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- LEFT -->
+    <div class="left">
+
+        <div class="error-block" th:if="${error}">
+            ⚠️ <span th:text="${error}"></span>
+        </div>
+
+        <div class="goal-card">
+            <div class="goal-header">
+                <div class="goal-title">🏠 Цель — дом</div>
+                <div class="goal-amount">
+                    <span th:text="${#numbers.formatInteger(mainBusiness.personalSavings, 0, 'COMMA')}"></span>
+                    / 50 000 000 тг
+                </div>
+            </div>
+            <div class="goal-bar-wrap">
+                <div class="goal-bar"
+                     th:style="'width: ' + ${mainBusiness.personalSavings * 100.0 / 50000000 > 100 ? 100 : mainBusiness.personalSavings * 100.0 / 50000000} + '%'">
+                    <span class="goal-bar-label"
+                          th:text="${#numbers.formatDecimal(mainBusiness.personalSavings * 100.0 / 50000000, 1, 1)} + '%'"></span>
+                </div>
+            </div>
+            <div class="goal-sub"><span>0</span><span>50 000 000 тг</span></div>
+        </div>
+
+        <!-- ВЫПЛАТЫ -->
+        <div class="card">
+            <div class="section-label">💳 Обязательные выплаты</div>
+            <div class="pay-grid">
+
+                <form th:action="@{/pay_rent}" method="post">
+                    <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                    <button type="submit"
+                            th:classappend="${mainBusiness.rentTrue} ? 'paid' : 'unpaid'"
+                            class="pay-btn" style="width:100%;"
+                            th:disabled="${mainBusiness.rentTrue}">
+                        <span th:text="${mainBusiness.rentTrue} ? '✅ Аренда' : '🏢 Аренда'"></span>
+                        <span class="amount" th:text="${#numbers.formatInteger(mainBusiness.rent, 0, 'COMMA')} + ' тг'"></span>
+                    </button>
+                </form>
+
+                <form th:action="@{/pay_salaries}" method="post">
+                    <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                    <button type="submit"
+                            th:classappend="${mainBusiness.salariesTrue} ? 'paid' : 'unpaid'"
+                            class="pay-btn" style="width:100%;"
+                            th:disabled="${mainBusiness.salariesTrue}">
+                        <span th:text="${mainBusiness.salariesTrue} ? '✅ Зарплаты' : '👷 Зарплаты'"></span>
+                        <span class="amount" th:text="${#numbers.formatInteger(mainBusiness.salaries, 0, 'COMMA')} + ' тг'"></span>
+                    </button>
+                </form>
+
+                <form th:action="@{/pay_taxes}" method="post">
+                    <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                    <button type="submit"
+                            th:classappend="${mainBusiness.taxTrue} ? 'paid' : 'unpaid'"
+                            class="pay-btn" style="width:100%;"
+                            th:disabled="${mainBusiness.taxTrue}">
+                        <span th:text="${mainBusiness.taxTrue} ? '✅ Налоги' : '🧾 Налоги'"></span>
+                        <span class="amount" th:text="${#numbers.formatInteger(mainBusiness.taxes, 0, 'COMMA')} + ' тг'"></span>
+                    </button>
+                </form>
+
+                <form th:action="@{/pay_loan}" method="post">
+                    <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                    <button type="submit"
+                            th:classappend="${mainBusiness.loanTrue} ? 'paid' : 'unpaid'"
+                            class="pay-btn" style="width:100%;"
+                            th:disabled="${mainBusiness.loanTrue}">
+                        <span th:text="${mainBusiness.loanTrue} ? '✅ Кредит' : '🏦 Кредит'"></span>
+                        <span class="amount" th:text="${mainBusiness.loan == 0} ? 'нет' : ${#numbers.formatInteger(mainBusiness.loan, 0, 'COMMA')} + ' тг'"></span>
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- ЗАКУПКА -->
+        <div class="card">
+            <div class="section-label">📦 Закупка товара</div>
+            <div class="hint-text" style="margin-bottom:6px;">
+                Цена закупки: <b th:text="${#numbers.formatInteger(mainBusiness.avgPrice, 0, 'COMMA')} + ' тг/шт'"></b>
+                · Склад: <b th:text="${mainBusiness.resources} + ' шт'"></b>
+            </div>
+            <form th:action="@{/buy_product}" method="post">
+                <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                <div class="input-row">
+                    <input class="small-input" type="number" name="quantity"
+                           placeholder="Кол-во штук" min="1">
+                    <button class="small-btn" type="submit"
+                            th:disabled="${mainBusiness.productsTrue}">
+                        Закупить
+                    </button>
+                </div>
+                <div class="hint-text" th:if="${mainBusiness.productsTrue}" style="color:#2e7d32;">
+                    ✅ Товар закуплен в этом месяце
+                </div>
+            </form>
+        </div>
+
+        <!-- БАНК -->
+        <div class="card">
+            <div class="section-label">🏦 Кредит в банке</div>
+            <div class="hint-text" style="margin-bottom:6px;">
+                Ставка: <b>18% годовых</b>
+                <span th:if="${mainBusiness.loanEndMonth > mainBusiness.month}"
+                      style="color:#c62828; margin-left:8px;">
+                    · Активен до месяца <b th:text="${mainBusiness.loanEndMonth}"></b>
+                </span>
+                <span th:if="${mainBusiness.loanEndMonth <= mainBusiness.month}"
+                      style="color:#2e7d32; margin-left:8px;">· Кредитов нет</span>
+            </div>
+            <form th:action="@{/get_credit}" method="post">
+                <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                <div class="input-row">
+                    <input class="small-input" type="number" name="amount"
+                           placeholder="Сумма (500к–15млн)" min="500000" max="15000000" step="100000">
+                    <input class="small-input" type="number" name="months"
+                           placeholder="Срок (мес.)" min="3" max="36" style="max-width:80px;">
+                    <button class="small-btn blue-btn" type="submit"
+                            th:disabled="${mainBusiness.loanEndMonth > mainBusiness.month}">
+                        Взять
+                    </button>
+                </div>
+                <div class="hint-text">от 500 000 до 15 000 000 тг · от 3 до 36 месяцев</div>
+            </form>
+        </div>
+
+        <!-- ВЫВОД В НАКОПЛЕНИЯ -->
+        <div class="card">
+            <div class="section-label">💸 Вывести в накопления</div>
+            <form th:action="@{/transfer}" method="post">
+                <input type="hidden" name="userId" th:value="${mainBusiness.user.id}">
+                <div class="input-row">
+                    <input class="small-input" type="number" name="amount"
+                           placeholder="Сумма в тг" min="0" th:max="${mainBusiness.balance}">
+                    <button class="small-btn" type="submit">→</button>
+                </div>
+                <div class="hint-text">
+                    Доступно: <b th:text="${#numbers.formatInteger(mainBusiness.balance, 0, 'COMMA')} + ' тг'"></b>
+                </div>
+            </form>
+        </div>
+
+        <!-- СЛАЙДЕРЫ -->
+        <form th:action="@{/update-business}" method="post"
+              style="display:flex; flex-direction:column; gap:8px;">
+
+            <input type="hidden" name="number" th:value="${mainBusiness.number}">
+            <input type="hidden" id="adHidden" name="adMoney" th:value="${mainBusiness.moneyForAd}">
+
+            <div class="card">
+                <div class="section-label">⚙️ Настройки бизнеса</div>
+
+                <div class="param-label">
+                    <span class="param-name">👷 Работники</span>
+                    <span class="param-value" id="workersVal" th:text="${mainBusiness.workerCount}"></span>
+                </div>
+                <input type="range" name="workerCount" min="1" max="10"
+                       th:value="${mainBusiness.workerCount}"
+                       oninput="workersVal.innerText = this.value">
+
+                <div class="param-label">
+                    <span class="param-name">💰 Зарплата, тг</span>
+                    <span class="param-value" id="salaryVal" th:text="${mainBusiness.avgSalary}"></span>
+                </div>
+                <input type="range" name="avgSalary" min="100000" max="1000000" step="10000"
+                       th:value="${mainBusiness.avgSalary}"
+                       oninput="salaryVal.innerText = this.value">
+
+                <div class="param-label">
+                    <span class="param-name">🏷️ Средний чек, тг</span>
+                    <span class="param-value" id="checkVal" th:text="${mainBusiness.averageCheck}"></span>
+                </div>
+                <input type="range" name="averageCheck" min="1000" max="20000" step="500"
+                       th:value="${mainBusiness.averageCheck}"
+                       oninput="checkVal.innerText = this.value">
+
+                <div class="param-label">
+                    <span class="param-name">📣 Реклама, тг</span>
+                    <span class="param-value" id="adVal" th:text="${mainBusiness.moneyForAd}"></span>
+                </div>
+                <input type="range" min="100000" max="1000000" step="50000"
+                       th:value="${mainBusiness.moneyForAd}"
+                       oninput="updateAd(this.value)">
+
+                <hr class="param-divider">
+
+                <div class="param-label">
+                    <span class="param-name">🏷️ Скидка</span>
+                    <span class="param-value red" id="discountVal"
+                          th:text="${mainBusiness.discount} + '%'"></span>
+                </div>
+                <input type="range" id="discountRange" name="discount" min="0" max="50" step="1"
+                       th:value="${mainBusiness.discount}"
+                       oninput="discountVal.innerText = this.value + '%'">
+            </div>
+
+            <div th:if="${mainBusiness.comments != null and !mainBusiness.comments.isEmpty()}"
+                 th:classappend="${mainBusiness.comments.startsWith('✅')} ? 'comments-ok' : ''"
+                 class="comments-block">
+                <b>🔔 Советы аналитика</b>
+                <span th:utext="${mainBusiness.comments.replace(';;', '<br>')}"></span>
+            </div>
+
+            <button class="submit-btn" type="submit"
+                    th:disabled="${!mainBusiness.loanTrue or !mainBusiness.rentTrue or !mainBusiness.salariesTrue or !mainBusiness.taxTrue or !mainBusiness.productsTrue}">
+                <span th:text="${!mainBusiness.loanTrue or !mainBusiness.rentTrue or !mainBusiness.salariesTrue or !mainBusiness.taxTrue or !mainBusiness.productsTrue}
+                    ? '⏳ Оплатите все долги и закупите товар'
+                    : '▶ Следующий месяц'"></span>
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+
+        <div class="card business-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div class="biz-name" style="margin:0;" th:text="${mainBusiness.name}"></div>
+                <div class="month-badge">📅 Месяц <span th:text="${mainBusiness.month}"></span></div>
+            </div>
+
+            <div class="business-grid">
+
+                <div>
+                    <div class="biz-section-title">📋 Основное</div>
+                    <div class="biz-row"><span>Баланс</span><b th:text="${#numbers.formatInteger(mainBusiness.balance, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Клиенты</span><b th:text="${mainBusiness.clientCurrent}"></b></div>
+                    <div class="biz-row"><span>Склад</span><b th:text="${mainBusiness.resources} + ' шт'"></b></div>
+                    <hr>
+                    <div class="biz-row"><span>⭐ Качество</span><b th:text="${#numbers.formatDecimal(mainBusiness.quality, 1, 2)}"></b></div>
+                    <div class="biz-row"><span>✨ Привлект.</span><b th:text="${#numbers.formatDecimal(mainBusiness.attraction, 1, 3)}"></b></div>
+                    <div class="biz-row"><span>🏆 Репутация</span><b th:text="${#numbers.formatDecimal(mainBusiness.reputation, 1, 2)}"></b></div>
+                </div>
+
+                <div>
+                    <div class="biz-section-title">💰 Финансы</div>
+                    <div class="biz-row"><span>Выручка</span><b th:text="${#numbers.formatInteger(mainBusiness.income, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Средний чек</span><b th:text="${#numbers.formatInteger(mainBusiness.averageCheck, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Цена закупки</span><b th:text="${#numbers.formatInteger(mainBusiness.avgPrice, 0, 'COMMA')} + ' тг/шт'"></b></div>
+                    <hr>
+                    <div class="biz-row"><span>Зарплаты</span><b th:text="${#numbers.formatInteger(mainBusiness.salaries, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Аренда</span><b th:text="${#numbers.formatInteger(mainBusiness.rent, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Кредит</span><b th:text="${mainBusiness.loan == 0} ? 'нет' : ${#numbers.formatInteger(mainBusiness.loan, 0, 'COMMA')} + ' тг'"></b></div>
+                    <div class="biz-row"><span>Налоги</span><b th:text="${#numbers.formatInteger(mainBusiness.taxes, 0, 'COMMA')} + ' тг'"></b></div>
+                </div>
+
+                <div>
+                    <div class="biz-section-title">📊 Результат</div>
+                    <div style="margin-top:6px;">
+                        <div style="font-size:11px; color:#888; margin-bottom:4px;">Чистая прибыль</div>
+                        <div class="profit-big"
+                             th:classappend="${mainBusiness.clearIncome >= 0} ? 'profit-pos' : 'profit-neg'"
+                             th:text="${#numbers.formatInteger(mainBusiness.clearIncome, 0, 'COMMA')} + ' тг'"></div>
+                    </div>
+                    <hr>
+                    <div style="font-size:11px; color:#888; margin-bottom:4px;">🏠 Накопления</div>
+                    <div style="font-size:18px; font-weight:bold; color:#f57c00;"
+                         th:text="${#numbers.formatInteger(mainBusiness.personalSavings, 0, 'COMMA')} + ' тг'"></div>
+                    <hr>
+                    <div style="font-size:11px; color:#888; margin-bottom:4px;">Закуплено товара</div>
+                    <div style="font-size:15px; font-weight:bold; color:#1565c0;"
+                         th:text="${#numbers.formatInteger(mainBusiness.moneyForProduct, 0, 'COMMA')} + ' тг'"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card competitors-wrap">
+            <div class="comp-title">🏪 Конкуренты</div>
+            <div class="grid">
+                <div th:each="b : ${businesses}" class="competitor-card">
+                    <h3 th:text="${b.name}"></h3>
+                    <div class="comp-row"><span>👥 Клиенты</span><b th:text="${b.clientCurrent}"></b></div>
+                    <div class="comp-row"><span>💰 ЗП</span><b th:text="${#numbers.formatInteger(b.avgSalary, 0, 'COMMA')}"></b></div>
+                    <div class="comp-row"><span>📣 Реклама</span><b th:text="${#numbers.formatInteger(b.moneyForAd, 0, 'COMMA')}"></b></div>
+                    <div class="comp-row"><span>⭐ Качество</span><b th:text="${#numbers.formatDecimal(b.quality, 1, 2)}"></b></div>
+                    <div class="comp-row"><span>✨ Привлект.</span><b th:text="${#numbers.formatDecimal(b.attraction, 1, 3)}"></b></div>
+                    <div class="comp-row"><span>📊 Прибыль</span>
+                        <b th:classappend="${b.clearIncome >= 0} ? 'profit-pos' : 'profit-neg'"
+                           th:text="${#numbers.formatInteger(b.clearIncome, 0, 'COMMA')} + ' тг'"></b>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    function updateAd(value) {
+        document.getElementById("adVal").innerText = value;
+        document.getElementById("adHidden").value = value;
+    }
+</script>
+
+</body>
+</html>
